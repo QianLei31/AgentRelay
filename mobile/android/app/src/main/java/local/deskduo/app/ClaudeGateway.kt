@@ -14,7 +14,7 @@ internal val claudeId = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9
 internal class ClaudeRequest(val action: ClaudeAction, options: JSONObject) {
     val gateway = string(options, "gateway", 1024)
     val writes = action in writeActions
-    val maxResponseBytes = if (action == ClaudeAction.FILE) 12L * 1024 * 1024 else 4L * 1024 * 1024
+    val maxResponseBytes = if (action == ClaudeAction.FILE) 16L * 1024 * 1024 else 4L * 1024 * 1024
     private val conversationId = if (action in conversationActions) id(options, "conversationId") else null
     private val filePath = if (action == ClaudeAction.FILE) string(options, "path", 4096).takeIf { value ->
         value.none { it.code < 32 || it.code == 127 } &&
@@ -132,7 +132,10 @@ internal class ClaudeRequest(val action: ClaudeAction, options: JSONObject) {
         if (toolView != null) url.addQueryParameter("toolView", toolView)
         if (limit != null) url.addQueryParameter("limit", limit.toString())
         return Request.Builder().url(url.build()).header("Cookie", session.cookie).header("Accept", "application/json")
-            .apply { if (body != null) post(body.toString().toRequestBody(json)) }.build()
+            .apply {
+                if (action == ClaudeAction.FILE) header("X-AgentRelay-Html", "1")
+                if (body != null) post(body.toString().toRequestBody(json))
+            }.build()
     }
     fun validates(payload: JSONObject): Boolean {
         if (payload.opt("provider") != "claude") return false
@@ -159,7 +162,8 @@ internal class ClaudeRequest(val action: ClaudeAction, options: JSONObject) {
         if ((requested.startsWith('/') || Regex("^[A-Za-z]:/").containsMatchIn(requested)) &&
             !requested.equals(path, ignoreCase = Regex("^[A-Za-z]:/").containsMatchIn(requested))) return false
         return when (payload.opt("kind")) {
-            "text", "markdown", "html" -> (payload.opt("text") as? String)?.let { it.length <= 1024 * 1024 && '\u0000' !in it } == true
+            "text", "markdown" -> (payload.opt("text") as? String)?.let { it.length <= MAX_HISTORY_DOCUMENT_TEXT && '\u0000' !in it } == true
+            "html" -> (payload.opt("text") as? String)?.let { it.length <= MAX_HISTORY_HTML_TEXT && '\u0000' !in it } == true
             "image" -> (payload.opt("url") as? String)?.let { it.length <= 12 * 1024 * 1024 && claudeDataImage.matches(it) } == true
             else -> false
         }

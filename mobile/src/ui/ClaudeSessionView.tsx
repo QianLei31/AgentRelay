@@ -106,10 +106,10 @@ export function ClaudeSessionView({ chat, actions, blocked, open, onOpenChange }
           <div className="dd-claude-controls-copy">
             {policy ? <>
               <p>{automatic ? '首次直连发送时自动接入。' : policy === 'disabled' ? '本会话已关闭自动接入。'
-                : policy === 'unavailable' ? '控制未接入，仍可发送消息。'
+                : policy === 'unavailable' ? '手机远程审批与停止未启用（项目含自定义 Hook 或目录只读，原设置已保留），直连发消息与追加指令不受影响。'
                   : claude.desktopControls === 'loading' ? '等待桌面加载。' : '本会话已接入。'}
-                保留桌面权限模式。手机可处理 Claude 主动发起的 Bash 审批、回答选择题或停止本轮。</p>
-              <p>接入时临时创建项目内的 .claude/settings.local.json，保留已有文件和全局设置。</p>
+                {policy === 'unavailable' ? '' : '保留桌面权限模式。手机可处理 Claude 主动发起的 Bash 审批、回答选择题或停止本轮。'}</p>
+              <p>接入时在项目 .claude/settings.local.json 中临时合并审批与停止 Hook，保留原有权限与本地配置，断开后自动还原。</p>
             </> : <p>旧版网关开启控制后可能要求每条 Bash 命令都确认。升级电脑端到 0.6.80 或更新版本可保留桌面自动模式。</p>}
           </div>
           <div className="dd-claude-controls-actions">

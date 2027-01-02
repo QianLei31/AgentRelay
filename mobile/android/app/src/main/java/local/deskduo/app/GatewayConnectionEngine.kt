@@ -2674,7 +2674,7 @@ internal class GatewayConnectionEngine private constructor(context: Context) {
             if (body.contentType()?.type != "application" || body.contentType()?.subtype != "json") {
                 throw HistoryMediaFailure("DOCUMENT_FORMAT", "电脑返回的附件不是可预览的文本。", HistoryMediaReason.FORMAT.wire)
             }
-            if (body.contentLength() > MAX_HISTORY_DOCUMENT_RESPONSE || source.request(MAX_HISTORY_DOCUMENT_RESPONSE + 1)) {
+            if (body.contentLength() > request.maxResponseBytes || source.request(request.maxResponseBytes + 1)) {
                 throw HistoryMediaFailure("DOCUMENT_TOO_LARGE", "文件过大，请在电脑查看。", HistoryMediaReason.TOO_LARGE.wire)
             }
             val document = request.parseDocument(source.readUtf8())

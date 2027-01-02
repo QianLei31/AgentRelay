@@ -57,9 +57,18 @@ class HtmlPreviewTest {
             .put("kind", "markdown").put("text", "# no").put("truncated", false)
         assertEquals("DOCUMENT_FORMAT", assertThrows(HistoryMediaFailure::class.java) { req.document(wrongKind) }.code)
 
+        val largeHtml = JSONObject().put("path", "E:/proj/report.html").put("name", "report.html")
+            .put("kind", "html").put("text", "a".repeat(2 * 1024 * 1024)).put("truncated", false)
+        assertEquals(2 * 1024 * 1024, req.document(largeHtml).text.length)
+
         val oversized = JSONObject().put("path", "E:/proj/report.html").put("name", "report.html")
-            .put("kind", "html").put("text", "a".repeat(MAX_HISTORY_DOCUMENT_TEXT + 1)).put("truncated", true)
+            .put("kind", "html").put("text", "a".repeat(MAX_HISTORY_HTML_TEXT + 1)).put("truncated", true)
         assertEquals("DOCUMENT_TOO_LARGE", assertThrows(HistoryMediaFailure::class.java) { req.document(oversized) }.code)
+
+        val txtReq = HistoryMediaRequest(session.origin, "E:/proj/notes.txt", HistoryMedia.DOCUMENT)
+        val oversizedTxt = JSONObject().put("path", "E:/proj/notes.txt").put("name", "notes.txt")
+            .put("kind", "text").put("text", "a".repeat(MAX_HISTORY_DOCUMENT_TEXT + 1)).put("truncated", true)
+        assertEquals("DOCUMENT_TOO_LARGE", assertThrows(HistoryMediaFailure::class.java) { txtReq.document(oversizedTxt) }.code)
     }
 
     @Test fun claudeFileRequestValidatesHtmlKind() {
@@ -68,6 +77,7 @@ class HtmlPreviewTest {
             .put("conversationId", conversationId)
             .put("path", "/home/dev/project/report.html")
         val action = ClaudeRequest(ClaudeAction.FILE, options)
+        assertEquals("1", action.request(session).header("X-AgentRelay-Html"))
         val payload = JSONObject()
             .put("provider", "claude")
             .put("conversationId", conversationId)
@@ -77,8 +87,13 @@ class HtmlPreviewTest {
             .put("text", "<html><body><canvas></canvas></body></html>")
             .put("truncated", false)
         assertTrue(action.validates(payload))
-        assertFalse(action.validates(JSONObject(payload.toString()).put("text", "a".repeat(MAX_HISTORY_DOCUMENT_TEXT + 1))))
+        assertTrue(action.validates(JSONObject(payload.toString()).put("text", "a".repeat(2 * 1024 * 1024))))
+        assertFalse(action.validates(JSONObject(payload.toString()).put("text", "a".repeat(MAX_HISTORY_HTML_TEXT + 1))))
+        assertFalse(action.validates(JSONObject(payload.toString()).put("kind", "text").put("text", "a".repeat(MAX_HISTORY_DOCUMENT_TEXT + 1))))
         assertFalse(action.validates(JSONObject(payload.toString()).put("text", "<p>\u0000</p>")))
+        val clippedSource = formatHtmlSourcePreview("x".repeat(MAX_HTML_SOURCE_PREVIEW_CHARS + 500))
+        assertTrue(clippedSource.startsWith("x".repeat(128)))
+        assertTrue(clippedSource.contains("256 KB"))
     }
 
     @Test fun htmlPreviewRoutingAllowsOnlyMainEntryAndSameDocumentFragments() {

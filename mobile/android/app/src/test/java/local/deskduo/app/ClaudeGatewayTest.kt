@@ -181,7 +181,7 @@ class ClaudeGatewayTest {
         assertEquals("/api/providers/claude/conversations/$id/file", request.url.encodedPath)
         assertEquals(path, request.url.queryParameter("path"))
         assertFalse(action.writes)
-        assertEquals(12L * 1024 * 1024, action.maxResponseBytes)
+        assertEquals(16L * 1024 * 1024, action.maxResponseBytes)
         val response = JSONObject().put("provider", "claude").put("conversationId", id).put("path", path)
             .put("name", "main.ts").put("kind", "text").put("text", "<script>literal code</script>").put("truncated", false)
         assertTrue(action.validates(response))

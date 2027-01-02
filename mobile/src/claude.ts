@@ -476,9 +476,11 @@ export function useClaudeConversation(ref: ConversationRef, thread: ThreadSummar
       : choices && !choice ? '请选择「桌面直连」或「WSL CLI」。'
       : direct && !desktop ? original?.canRelease ? '当前由 CLI 持有，请切回 WSL CLI 交还后在电脑打开。' : '未找到桌面原会话，请在电脑打开这条对话。'
       : !direct && desktop ? '桌面正在使用这条会话。可选桌面直连，或在电脑释放后接续。'
-      : direct && waiting && !requests.length ? '这个请求需要在电脑上处理。'
+      : direct && waiting && !requests.length
+        ? (desktop?.controlPolicy === 'unavailable'
+          ? '此项目未启用手机远程审批，请到电脑上处理当前请求（发消息不受影响）。'
+          : '这个请求需要在电脑上处理。')
       : direct && desktop?.controls === 'loading' ? '等待桌面加载审批、问答和停止。若一直未生效，请在电脑重开此会话并发一条消息。'
-      : direct && desktop?.controlPolicy === 'unavailable' ? '此项目未能接入控制，仍可发消息。已有本地设置已保留。'
       : direct && desktop?.controls === 'off' && !desktop.controlPolicy && !canAppend ? '此网关需要手动开启审批与停止。'
       : history?.truncated ? '部分历史未能完整显示，不影响发送。' : undefined,
     showUsage: true,

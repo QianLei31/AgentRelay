@@ -16,12 +16,17 @@ it('previews project source, markdown, and HTML with typed kinds and bounded tex
   await writeFile(path.join(project, 'page.html'), '<script>never executed</script>');
   await writeFile(path.join(project, 'legacy.htm'), '<h1>Legacy</h1>');
   await writeFile(path.join(project, 'large.txt'), 'a'.repeat(2 * 1024 * 1024));
+  await writeFile(path.join(project, 'bundle.html'), '<html>' + 'b'.repeat(2 * 1024 * 1024) + '</html>');
   expect(await readClaudeFile(project, 'main.py')).toMatchObject({ kind: 'text', text: 'print("hello")', truncated: false });
   expect(await readClaudeFile(project, 'readme.md')).toMatchObject({ kind: 'markdown', text: '# Title', truncated: false });
   expect(await readClaudeFile(project, 'page.html')).toMatchObject({ kind: 'html', text: '<script>never executed</script>', truncated: false });
   expect(await readClaudeFile(project, 'legacy.htm')).toMatchObject({ kind: 'html', text: '<h1>Legacy</h1>', truncated: false });
   const large = await readClaudeFile(project, 'large.txt');
   expect(large.truncated).toBe(true); expect(large.text!.length).toBe(1024 * 1024);
+  const bundle = await readClaudeFile(project, 'bundle.html');
+  expect(bundle.kind).toBe('html');
+  expect(bundle.truncated).toBe(false);
+  expect(bundle.text!.length).toBe(2 * 1024 * 1024 + '<html></html>'.length);
 });
 it('denies traversal, hidden credentials, symlink escapes and hardlinks', async () => {
   const { root, project } = await fixture();

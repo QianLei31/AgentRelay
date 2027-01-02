@@ -8,36 +8,36 @@
 
 打开电脑上已有的会话，跟进运行进度、补充指令、处理审批。管家 V3 可以跨会话查进展，把需要你决定的事放在一起。电脑和手机支持局域网、Tailscale 或自建双层端到端加密中继（`AR-RELAY/1`）连接，无需固定客户端公网 IP，也无需依赖项目方代转服务器。
 
-[![Release](https://img.shields.io/badge/Release-v0.8.5-6D5BD0?style=for-the-badge&logo=github)](https://github.com/QianLei31/AgentRelay/releases/tag/v0.8.5)
+[![Release](https://img.shields.io/badge/Release-v0.8.6-6D5BD0?style=for-the-badge&logo=github)](https://github.com/QianLei31/AgentRelay/releases/tag/v0.8.6)
 [![Platform](https://img.shields.io/badge/Windows%20%E2%86%94%20Android%20%2F%20iOS%20%E5%AE%9E%E9%AA%8C%E7%89%88-LAN%20%2F%20Tailscale%20%2F%20%E8%87%AA%E5%BB%BA%E4%B8%AD%E7%BB%A7-2563EB?style=for-the-badge)](#系统架构与安全设计)
 [![Agents](https://img.shields.io/badge/Codex%20%7C%20Antigravity%20%7C%20Claude-%E7%BB%9F%E4%B8%80%E6%8E%A5%E5%8A%9B-10B981?style=for-the-badge)](#多智能体能力矩阵)
 [![Core MIT](https://img.shields.io/badge/Core-MIT-F59E0B?style=for-the-badge)](LICENSE) [![Desktop UI AGPL](https://img.shields.io/badge/Desktop_UI-AGPL_3.0-4064AF?style=for-the-badge)](desktop-ui/LICENSE)
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**下载 0.8.5 安装包**](https://github.com/QianLei31/AgentRelay/releases/tag/v0.8.5) · [**iOS 实验版指南**](docs/IOS.md) · [**自建加密中继指南**](relay/README.md) · [**Claude CLI 接入说明**](docs/CLAUDE-CLI.md)
+[**English**](README.md) · [**简体中文**](README_CN.md) · [**下载 0.8.6 安装包**](https://github.com/QianLei31/AgentRelay/releases/tag/v0.8.6) · [**iOS 实验版指南**](docs/IOS.md) · [**自建加密中继指南**](relay/README.md) · [**Claude CLI 接入说明**](docs/CLAUDE-CLI.md)
 
 </div>
 
-## 0.8.5 有什么新变化
+## 0.8.6 有什么新变化
 
-[安卓 APK](https://github.com/QianLei31/AgentRelay/releases/download/v0.8.5/AgentRelay-Android-0.8.5.apk) · [Windows x64 安装包](https://github.com/QianLei31/AgentRelay/releases/download/v0.8.5/AgentRelay-Windows-0.8.5-x64.exe) · [校验文件](https://github.com/QianLei31/AgentRelay/releases/tag/v0.8.5) · [验证记录](docs/validation/0.8.5.md)
+[安卓 APK](https://github.com/QianLei31/AgentRelay/releases/download/v0.8.6/AgentRelay-Android-0.8.6.apk) · [Windows x64 安装包](https://github.com/QianLei31/AgentRelay/releases/download/v0.8.6/AgentRelay-Windows-0.8.6-x64.exe) · [校验文件](https://github.com/QianLei31/AgentRelay/releases/tag/v0.8.6) · [验证记录](docs/validation/0.8.6.md)
 
-**0.8.5** 重点修复了桌面端 **「应用与路径」反复重新扫描与误报黄点**，并在 **Android（`versionCode 113`）**、**iOS（实验版）** 及 **Windows 网关（`0.8.5`）** 新增移动端沙盒隔离 HTML 网页渲染预览（既有 `v0.8.4` Release 保留不变）。已安装 `0.7.8`–`0.8.4` 的用户可直接覆盖升级，无需卸载；升级 Windows 网关期间，在线手机会短暂重连。
+**0.8.6** 重点修复了 Claude 桌面直连在已有 `.claude/settings.local.json` 的项目上无法挂接审批 Hook 与聊天区常驻灰条打扰问题，同时补齐旧版手机（`0.8.4`–`0.8.5`）读取 Claude HTML 文件的向后兼容，并将单文件 HTML 网页预览上限提升至 **`8 MiB`**（覆盖 **Windows `0.8.6`**、**Android `versionCode 114`** 与 **iOS 实验版**，既有 `v0.8.5` 保留不变）。已安装 `0.7.8`–`0.8.5` 的用户可直接覆盖升级，无需卸载。
 
-- **桌面端「应用与路径」秒开缓存、启动预热与绿点状态修正**：
-  - 打开页面时立即同步恢复上次本地缓存（`ar_desktop_apps_cache_v1`），后台刷新时保留现有卡片展示，不再每次进入都白屏等待全量扫描。
-  - Windows 宿主与工作台在启动后自动后台静默预热一次；`DesktopBindings` 新增 `120 s` 重发现 TTL 缓存与线程安全的 Authenticode / `FileVersionInfo` 结果缓存（同时保持进程存活与桥接状态实时探测），仅在手动点「刷新」、保存手动绑定或恢复自动时携带 `force: true` 触发全量重扫。
-  - 准确识别管理页轻量状态探测（`/api/desktop-workbench/network/read` 返回 `partialReason: '仅检查连接，未读取任务。'`），已连通的 Codex / Antigravity / Claude 正确显示绿点与 **「桥接已连通 · 可读到会话」**，消除误报的黄色「会话待核实」。
-- **移动端沙盒隔离 HTML 网页渲染预览（`渲染` / `源码` 一键切换）**：
-  - 在 **Codex**、**Antigravity** 与 **Claude** 会话中点击 `.html` / `.htm` 文件链接，现在默认以真实网页排版渲染（支持内联 CSS、SVG、Canvas 与内联脚本），并可在顶部栏一键切换 **「源码」/「渲染」** 视图。
-  - 严格隔离且不削弱主界面 CSP：Android 端弹出独立的原生非 Capacitor `HtmlPreviewDialog`（禁用外网加载 `blockNetworkLoads = true`、零 `addJavascriptInterface`、内存虚拟源 `https://html-preview.invalid/index.html` + 严格 CSP `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'`）；iOS 端使用独立非持久化 `WKWebView` + 自定义 `agentrelay-html` `WKURLSchemeHandler` 且零 `WKScriptMessageHandler`；浏览器回退采用 `<iframe sandbox="" srcDoc={...}>`。
+- **Claude 桌面直连 `.claude/settings.local.json` 无损合并与常驻提示优化**：
+  - `tools/claude/desktop-control.mjs` 支持向已有 `.claude/settings.local.json`（如 Claude Code 写入的 `permissions.allow`）无损合并临时审批/停止 Hook，异常退出重启后自动清理残留的 AgentRelay Hook 与软链，断开连接时精确还原原文件内容；若存在与本工具冲突的用户自定义 Hook，仍保持只读 fail-closed 不改动原文件。
+  - 移除正常对话时输入框上方常驻的「此项目未能接入控制，仍可发消息。已有本地设置已保留。」灰条；详细说明收进顶部 **「交接 >」** 面板，仅在实际弹出桌面审批且未启用手机远程审批时给出明确提示。
+- **大型单文件 HTML 预览扩容至 `8 MiB` + 旧版手机兼容**：
+  - 将网关读取、原生响应与移动端缓存的 HTML 预览上限提升至 **`8 MiB`**（普通文本/代码/Markdown 维持 `1 MiB`，`源码` 视图展示自动截取前 `256 KB` 防卡顿，渲染视图完整加载），内嵌多张 Base64 截图的交互式 HTML 预览页可完整打开。
+  - Claude `/file` 接口按 `X-AgentRelay-Html: 1` 请求头协商能力：`0.8.6+` 手机端获得完整 `8 MiB` `kind: "html"` 渲染预览，未升级的 `0.8.4`–`0.8.5` 手机端自动降级为兼容的 `kind: "text"`（`<= 1 MiB`），不再报错「Claude 返回了无法识别的数据」。
 - **签名与验证边界说明（如实披露）**：
-  - **自动化测试**：Windows C# `DesktopBindings` **221 项断言通过**（`/warn:4` 零警告），Flutter `desktop-ui` **79/79 通过**（`flutter analyze` 0 问题），网关 Claude 文件测试 **107/107 通过**，移动端 JS/TS 测试 **254/254 通过**（含 `tests/html-preview.test.ts`），Android JVM 单测 **28 组 253/253 通过**（含 `HtmlPreviewTest`）。
-  - **签名与 iOS 边界**：Android APK（`versionCode 113`）沿用 `0.7.8`–`0.8.4` 同一正式签名证书；Windows `0.8.5` x64 安装包**未做 Authenticode 代码签名**；iOS 端 HTML 预览器（`HtmlPreviewViewController.swift`）已通过静态与 Xcode 工程校验，未签名包 `AgentRelay-iOS-0.8.5-unsigned.ipa` 通过 `.github/workflows/ios-build.yml` 云端构建，**尚未经过物理 iPhone 真机实测**，详见 [`docs/IOS.md`](docs/IOS.md)。
+  - **自动化测试**：WSL Linux `tools/claude/desktop-control.test.mjs` **22/22 通过**，网关 Claude + 文件预览测试 **128/128 通过**，移动端 JS/TS 测试 **254/254 通过**，Android JVM 单测 **253/253 通过**。
+  - **签名与 iOS 边界**：Android APK（`versionCode 114`）沿用 `0.7.8`–`0.8.5` 同一正式签名证书；Windows `0.8.6` x64 安装包**未做 Authenticode 代码签名**；iOS 端未签名包 `AgentRelay-iOS-0.8.6-unsigned.ipa` 通过 `.github/workflows/ios-build.yml` 云端构建，**尚未经过物理 iPhone 真机实测**，详见 [`docs/IOS.md`](docs/IOS.md)。
 
-`0.8.2`–`0.8.4` 引入并继续提供的核心连接与漫游能力：
+`0.8.2`–`0.8.5` 引入并继续提供的核心能力：
 
 | 想做什么 | 操作 |
 |---|---|
+| 桌面端「应用与路径」秒开缓存与沙盒 HTML（`0.8.5`） | 本地缓存秒开（`ar_desktop_apps_cache_v1`）、启动后台预热、`120 s` 重发现 TTL 缓存与状态探测绿点修正；三助手 `.html`/`.htm` 文件在独立断网沙盒视图中渲染并支持「源码 / 渲染」一键切换。 |
 | 4G / 5G 与异网 Wi-Fi 统一自动漫游（`0.8.4`） | 蜂窝与异网 Wi-Fi 走同一套远端选路规则，支持 `300 ms` 交错竞速、同网段异主机证书隔离、回 Wi-Fi 有界（`4 s`）鉴权预探回切与在途写入防重放保护。 |
 | 搭建自建加密中继（`AR-RELAY/1`） | 在自己的 Linux 主机部署 [`relay/server.py`](relay/README.md)（仅依赖 Python 3.11+ 标准库，`relay/deploy/` 含非特权 `systemd` 安装与回滚脚本），将生成的 `arrelay://` 接入串或 JSON 粘贴进 Windows **网络与连接 → 自建中继**，电脑与手机均支持动态 IP 及 Wi-Fi / 5G 漫游，无需 Tailscale 或公网 IP 白名单。 |
 | 查看三路状态与无损检测 | 网关概览与网络设置区分 **允许接入线路**（如「自动 · 仅自建中继已启用」）、**入口就绪** 与 **手机实际在线线路**，并将控制连接耗时、完整验证总耗时与最近一次手机操作回执独立展示（未测量时显示 `—`）。中继检测拆分轻量 **测网络** 与 **完整验证**（双层 TLS + 吊销核验，不挤掉当前在线控制连接）。 |
@@ -126,14 +126,14 @@ flowchart LR
 - **Claude Desktop / Claude Code CLI**（可选）：支持 Claude 桌面直连与 Windows 原生 / WSL CLI 模式（安装包已内置 Linux Node 运行时，沿用用户原有 CLI 登录态），详见 [Claude 接入说明](docs/CLAUDE-CLI.md)。
 
 ### 2. 下载安装
-1. 前往 [**GitHub Releases (v0.8.5)**](https://github.com/QianLei31/AgentRelay/releases/tag/v0.8.5) 下载：
-   - Windows 网关与托盘安装包（未做 Authenticode 签名）：`AgentRelay-Windows-0.8.5-x64.exe`
-   - Android 手机客户端：`AgentRelay-Android-0.8.5.apk`
-   - iOS 客户端（实验版，未签名，**尚未经过 iPhone 真机实测**）：可通过 [`.github/workflows/ios-build.yml`](.github/workflows/ios-build.yml) 或 Xcode 16 构建 `AgentRelay-iOS-0.8.5-unsigned.ipa`
+1. 前往 [**GitHub Releases (v0.8.6)**](https://github.com/QianLei31/AgentRelay/releases/tag/v0.8.6) 下载：
+   - Windows 网关与托盘安装包（未做 Authenticode 签名）：`AgentRelay-Windows-0.8.6-x64.exe`
+   - Android 手机客户端：`AgentRelay-Android-0.8.6.apk`
+   - iOS 客户端（实验版，未签名，**尚未经过 iPhone 真机实测**）：可通过 [`.github/workflows/ios-build.yml`](.github/workflows/ios-build.yml) 或 Xcode 16 构建 `AgentRelay-iOS-0.8.6-unsigned.ipa`
 2. 启动 Windows 版，进入 **设备管理 → 配对手机**。首次使用先按提示在本机设置 AgentRelay 访问密码。已解锁电脑上的正式工作台可以直接管理授权，[网页版](http://127.0.0.1:4545/deskduo) 仍需登录。
 3. **Android**：直接安装 `.apk`，打开 **AgentRelay** 点击 **「扫码配对」**。
 4. **iOS（实验版，未签名且未真机实测）**：
-   - **无 Mac（Windows 直接安装）**：获取 `AgentRelay-iOS-0.8.5-unsigned.ipa`，使用 **Sideloadly / AltStore / SideStore** 配合你自己的 Apple ID 自签并装入 iPhone（免费 Apple ID 证书需每 7 天续签一次；付费开发者账号 1 年有效）。
+   - **无 Mac（Windows 直接安装）**：获取 `AgentRelay-iOS-0.8.6-unsigned.ipa`，使用 **Sideloadly / AltStore / SideStore** 配合你自己的 Apple ID 自签并装入 iPhone（免费 Apple ID 证书需每 7 天续签一次；付费开发者账号 1 年有效）。
    - **首次打开授权**：在 iPhone 上前往 **设置 → 隐私与安全性 → 开发者模式**（iOS 16+）开启开发者模式，并在 **设置 → 通用 → VPN 与设备管理** 信任你的开发者证书，随后打开 App 扫码配对即可。
    - **有 Mac**：详见 [`docs/IOS.md`](docs/IOS.md) 使用 Xcode 16 连接 iPhone 直接编译安装。
 
@@ -142,8 +142,8 @@ flowchart LR
 **核对下载文件**　从同一版 Release 下载对应的 `.sha256` 文件。在下载目录运行下面的命令，把显示的 SHA-256 与校验文件的首列比对。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\AgentRelay-Android-0.8.5.apk
-Get-FileHash -Algorithm SHA256 .\AgentRelay-Windows-0.8.5-x64.exe
+Get-FileHash -Algorithm SHA256 .\AgentRelay-Android-0.8.6.apk
+Get-FileHash -Algorithm SHA256 .\AgentRelay-Windows-0.8.6-x64.exe
 ```
 
 [历次更新及验证](docs/validation/) · [全部版本](https://github.com/QianLei31/AgentRelay/releases)
@@ -154,7 +154,7 @@ Get-FileHash -Algorithm SHA256 .\AgentRelay-Windows-0.8.5-x64.exe
 - **Node.js 24** 与 `npm`
 - **Android 端**：JDK 21 + Android SDK（`compileSdk 35`，Build-Tools ≥ 34.0.0），详细版本见 [`mobile/VERSIONS.md`](mobile/VERSIONS.md)
 - **iOS 端（实验版）**：macOS + Xcode 16 + CocoaPods（iOS 15.0+），或直接运行仓库自带的 GitHub Actions [`ios-build.yml`](.github/workflows/ios-build.yml) 云端打包未签名 `.ipa`
-- **Windows 安装包**：NSIS（`makensis.exe`）、已启用 Web 的 Flutter SDK 和 WebView2 SDK。构建前安装依赖，参见 [构建和验证记录](docs/validation/0.8.5.md)。
+- **Windows 安装包**：NSIS（`makensis.exe`）、已启用 Web 的 Flutter SDK 和 WebView2 SDK。构建前安装依赖，参见 [构建和验证记录](docs/validation/0.8.6.md)。
 - **可选自建中继**：仅需 Python 3.11+ 标准库（`--init-config` 初始化证书需系统 `openssl`）。
 
 ### 1. 启动 Windows 网关（开发模式）

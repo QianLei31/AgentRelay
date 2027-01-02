@@ -6,7 +6,9 @@ import org.json.JSONObject
 
 internal const val MAX_HISTORY_IMAGE_BYTES = 8L * 1024 * 1024
 internal const val MAX_HISTORY_DOCUMENT_RESPONSE = 2L * 1024 * 1024 + 4096
+internal const val MAX_HISTORY_HTML_RESPONSE = 16L * 1024 * 1024 + 4096
 internal const val MAX_HISTORY_DOCUMENT_TEXT = 1024 * 1024
+internal const val MAX_HISTORY_HTML_TEXT = 8 * 1024 * 1024
 private const val MAX_HISTORY_IMAGE_SIDE = 8192
 private const val MAX_HISTORY_IMAGE_PIXELS = 24L * 1024 * 1024
 private val drivePath = Regex("[A-Za-z]:/.+")
@@ -76,7 +78,7 @@ internal fun historyHttpFailure(status: Int, payload: JSONObject? = null): Histo
     }
 }
 
-private fun parseSanitizedNulls(payload: JSONObject): HistorySanitizedNulls? {
+private fun parseSanitizedNulls(payload: JSONObject, maxText: Int = MAX_HISTORY_DOCUMENT_TEXT): HistorySanitizedNulls? {
     if (!payload.has("sanitizedNulls") || payload.isNull("sanitizedNulls")) return null
     val raw = payload.opt("sanitizedNulls") as? JSONObject
         ?: throw HistoryMediaFailure("DOCUMENT_FORMAT", "电脑返回的异常字符位置信息无效。", HistoryMediaReason.FORMAT.wire)
@@ -93,14 +95,19 @@ private fun parseSanitizedNulls(payload: JSONObject): HistorySanitizedNulls? {
         return asInt
     }
     return HistorySanitizedNulls(
-        count = exactInt("count", 1, MAX_HISTORY_DOCUMENT_TEXT),
-        firstOffset = exactInt("firstOffset", 0, MAX_HISTORY_DOCUMENT_TEXT - 1),
-        firstLine = exactInt("firstLine", 1, MAX_HISTORY_DOCUMENT_TEXT),
-        firstColumn = exactInt("firstColumn", 1, MAX_HISTORY_DOCUMENT_TEXT),
+        count = exactInt("count", 1, maxText),
+        firstOffset = exactInt("firstOffset", 0, maxText - 1),
+        firstLine = exactInt("firstLine", 1, maxText),
+        firstColumn = exactInt("firstColumn", 1, maxText),
     )
 }
 
 internal class HistoryMediaRequest(private val gateway: String, private val path: String, val media: HistoryMedia) {
+    val maxResponseBytes: Long = if (media == HistoryMedia.DOCUMENT && path.substringAfterLast('.', "").lowercase() in setOf("html", "htm")) {
+        MAX_HISTORY_HTML_RESPONSE
+    } else {
+        MAX_HISTORY_DOCUMENT_RESPONSE
+    }
     init {
         val valid = gateway.isNotBlank() && gateway.length <= 1024 &&
             path.length <= 4096 && drivePath.matches(path) &&
@@ -165,10 +172,11 @@ internal class HistoryMediaRequest(private val gateway: String, private val path
         if (!kindMatches || text == null || '\u0000' in text || truncated == null) {
             throw HistoryMediaFailure("DOCUMENT_FORMAT", "电脑返回的文件不符合文本预览格式。", HistoryMediaReason.FORMAT.wire)
         }
-        if (text.length > MAX_HISTORY_DOCUMENT_TEXT) {
+        val maxText = if (expectedKind == "html") MAX_HISTORY_HTML_TEXT else MAX_HISTORY_DOCUMENT_TEXT
+        if (text.length > maxText) {
             throw HistoryMediaFailure("DOCUMENT_TOO_LARGE", "文件过大，请在电脑查看。", HistoryMediaReason.TOO_LARGE.wire)
         }
-        val sanitizedNulls = parseSanitizedNulls(payload)
+        val sanitizedNulls = parseSanitizedNulls(payload, maxText)
         return HistoryDocument(name, text, truncated, sanitizedNulls, kind = expectedKind)
     }
 }

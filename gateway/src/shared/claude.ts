@@ -202,5 +202,5 @@ export interface ClaudeRespondInput extends ClaudeDesktopRoute {
 export interface ClaudeReleaseInput { opId: string; runtimeKey?: string }
 export interface ClaudeFile {
   provider: 'claude'; conversationId: string; path: string; name: string;
-  kind: 'text' | 'markdown' | 'image'; truncated: boolean; text?: string; url?: string;
+  kind: 'text' | 'markdown' | 'html' | 'image'; truncated: boolean; text?: string; url?: string;
 }

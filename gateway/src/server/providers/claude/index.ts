@@ -181,7 +181,20 @@ export function claudeProvider(options: ClaudeRouterOptions) {
     res.json(await withActivityStatus(() => manager.history(req.params.id, pageSize(req.query.limit), cursorString(req.query.before),
       view === 'summary' || view === 'detail' ? view : undefined)));
   });
-  router.get('/conversations/:id/file', async (req, res) => { res.json(await manager.file(req.params.id, req.query.path)); });
+  router.get('/conversations/:id/file', async (req, res) => {
+    const result = await manager.file(req.params.id, req.query.path);
+    if (result.kind === 'html' && req.get('x-agentrelay-html') !== '1') {
+      const legacyMax = 1024 * 1024;
+      const clipped = typeof result.text === 'string' && result.text.length > legacyMax;
+      res.json({
+        ...result,
+        kind: 'text',
+        ...(clipped ? { text: result.text!.slice(0, legacyMax), truncated: true } : {}),
+      });
+      return;
+    }
+    res.json(result);
+  });
   router.get('/conversations/:id/control', async (req, res) => {
     const { conversation, requests } = await withActivityStatus(() => manager.history(req.params.id, 1));
     res.json({ provider: 'claude', conversationId: conversation.id, conversation, requests });

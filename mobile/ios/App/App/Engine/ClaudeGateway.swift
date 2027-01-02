@@ -78,7 +78,7 @@ public struct ClaudeRequest {
         self.gateway = try Self.requiredString(options, key: "gateway", maxLength: 1024)
         let isWrite = Self.writeActions.contains(action)
         self.writes = isWrite
-        self.maxResponseBytes = action == .file ? 12 * 1024 * 1024 : 4 * 1024 * 1024
+        self.maxResponseBytes = action == .file ? 16 * 1024 * 1024 : 4 * 1024 * 1024
 
         let convId: String? = Self.conversationActions.contains(action)
             ? try Self.requiredUUID(options, key: "conversationId")
@@ -321,6 +321,9 @@ public struct ClaudeRequest {
         req.httpMethod = httpMethod
         req.setValue(cookie, forHTTPHeaderField: "Cookie")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
+        if action == .file {
+            req.setValue("1", forHTTPHeaderField: "X-AgentRelay-Html")
+        }
         if let bodyObject {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try JSONSerialization.data(withJSONObject: bodyObject)
@@ -389,9 +392,14 @@ public struct ClaudeRequest {
         }
 
         switch payload["kind"] as? String {
-        case "text", "markdown", "html":
+        case "text", "markdown":
             guard let text = payload["text"] as? String,
-                  text.count <= 1024 * 1024,
+                  text.count <= MAX_HISTORY_DOCUMENT_TEXT,
+                  !text.contains("\u{0000}") else { return false }
+            return true
+        case "html":
+            guard let text = payload["text"] as? String,
+                  text.count <= MAX_HISTORY_HTML_TEXT,
                   !text.contains("\u{0000}") else { return false }
             return true
         case "image":

@@ -53,6 +53,18 @@ test('acquireHistoryFile caches html payloads cleanly without decoding as image'
     truncated: false,
   });
   handle.release();
+
+  const largeHtml = '<!doctype html><img src="data:image/png;base64,' + 'A'.repeat(6_600_000) + '">';
+  const largeHandle = acquireHistoryFile('synthetic-large-html-' + Date.now(), async () => ({
+    type: 'html',
+    name: 'preview.html',
+    text: largeHtml,
+    truncated: false,
+  }));
+  const loadedLarge = await largeHandle.promise;
+  assert.equal(loadedLarge.type, 'html');
+  assert.equal(loadedLarge.type === 'html' ? loadedLarge.text.length : 0, largeHtml.length);
+  largeHandle.release();
 });
 
 test('mobile/index.html preserves strict CSP without script unsafe-inline or weakened directives', () => {

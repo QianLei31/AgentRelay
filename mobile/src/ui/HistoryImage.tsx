@@ -296,7 +296,9 @@ function HtmlFileViewer({ origin, target, title, onClose, conversation }: { orig
       )}
       {showSource && htmlFile && (
         <>
-          <pre>{htmlFile.text}</pre>
+          <pre>{htmlFile.text.length > 262_144
+            ? `${htmlFile.text.slice(0, 262_144)}\n\n…（源码较长，仅展示前 256 KB；切换至「渲染预览」可查看完整页面）`
+            : htmlFile.text}</pre>
           {htmlFile.truncated && <p>仅显示文件开头，请在电脑上查看完整内容。</p>}
         </>
       )}

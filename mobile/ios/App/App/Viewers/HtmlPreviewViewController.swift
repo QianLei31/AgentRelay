@@ -146,7 +146,7 @@ final class HtmlPreviewViewController: UIViewController, WKNavigationDelegate, W
         noticeContainerView.isHidden = !truncated
 
         noticeLabel.translatesAutoresizingMaskIntoConstraints = false
-        noticeLabel.text = "文件较大，仅加载前 1 MB 预览，完整内容请在电脑查看。"
+        noticeLabel.text = "文件较大，仅加载前 8 MB 预览，完整内容请在电脑查看。"
         noticeLabel.font = UIFont.systemFont(ofSize: 13, weight: .regular)
         noticeLabel.textColor = .secondaryLabel
         noticeLabel.numberOfLines = 0
@@ -289,7 +289,13 @@ final class HtmlPreviewViewController: UIViewController, WKNavigationDelegate, W
     @objc private func handleToggleTapped() {
         showSource.toggle()
         if showSource && !sourceLoaded {
-            sourceTextView.text = html
+            let maxSourceChars = 256 * 1024
+            if html.count > maxSourceChars {
+                sourceTextView.text = String(html.prefix(maxSourceChars))
+                    + "\n\n…（源码较长，仅展示前 256 KB；点右上角「渲染」可查看完整页面）"
+            } else {
+                sourceTextView.text = html
+            }
             sourceLoaded = true
         }
         webView.isHidden = showSource

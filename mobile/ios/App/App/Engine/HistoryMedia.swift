@@ -4,7 +4,9 @@ import UIKit
 
 public let MAX_HISTORY_IMAGE_BYTES = 8 * 1024 * 1024
 public let MAX_HISTORY_DOCUMENT_RESPONSE = 2 * 1024 * 1024 + 4096
+public let MAX_HISTORY_HTML_RESPONSE = 16 * 1024 * 1024 + 4096
 public let MAX_HISTORY_DOCUMENT_TEXT = 1024 * 1024
+public let MAX_HISTORY_HTML_TEXT = 8 * 1024 * 1024
 public let MAX_HISTORY_IMAGE_SIDE = 8192
 public let MAX_HISTORY_IMAGE_PIXELS: Int64 = 24 * 1024 * 1024
 public let MAX_HISTORY_PREVIEW_BYTES = 1024 * 1024
@@ -272,6 +274,16 @@ public struct HistoryMediaRequest {
         }
     }
 
+    public var maxResponseBytes: Int {
+        if media == .document {
+            let ext = path.split(separator: ".").last.map { String($0).lowercased() } ?? ""
+            if ext == "html" || ext == "htm" {
+                return MAX_HISTORY_HTML_RESPONSE
+            }
+        }
+        return MAX_HISTORY_DOCUMENT_RESPONSE
+    }
+
     public var queryItems: [URLQueryItem] {
         switch media {
         case .pdf:
@@ -354,18 +366,19 @@ public struct HistoryMediaRequest {
                 reason: HistoryMediaReason.format.wire
             )
         }
-        if text.count > MAX_HISTORY_DOCUMENT_TEXT {
+        let maxText = expectedKind == "html" ? MAX_HISTORY_HTML_TEXT : MAX_HISTORY_DOCUMENT_TEXT
+        if text.count > maxText {
             throw HistoryMediaFailure(
                 code: "DOCUMENT_TOO_LARGE",
                 message: "文件过大，请在电脑查看。",
                 reason: HistoryMediaReason.tooLarge.wire
             )
         }
-        let sanitizedNulls = try parseSanitizedNulls(payload)
+        let sanitizedNulls = try parseSanitizedNulls(payload, maxText: maxText)
         return HistoryDocument(name: name, text: text, truncated: truncated, sanitizedNulls: sanitizedNulls, kind: expectedKind)
     }
 
-    private func parseSanitizedNulls(_ payload: [String: Any]) throws -> HistorySanitizedNulls? {
+    private func parseSanitizedNulls(_ payload: [String: Any], maxText: Int = MAX_HISTORY_DOCUMENT_TEXT) throws -> HistorySanitizedNulls? {
         guard hasNonNullKey(payload, "sanitizedNulls") else { return nil }
         guard let raw = payload["sanitizedNulls"] as? [String: Any] else {
             throw HistoryMediaFailure(
@@ -387,10 +400,10 @@ public struct HistoryMediaRequest {
             return Int(val64)
         }
         return HistorySanitizedNulls(
-            count: try exactInt("count", min: 1, max: MAX_HISTORY_DOCUMENT_TEXT),
-            firstOffset: try exactInt("firstOffset", min: 0, max: MAX_HISTORY_DOCUMENT_TEXT - 1),
-            firstLine: try exactInt("firstLine", min: 1, max: MAX_HISTORY_DOCUMENT_TEXT),
-            firstColumn: try exactInt("firstColumn", min: 1, max: MAX_HISTORY_DOCUMENT_TEXT)
+            count: try exactInt("count", min: 1, max: maxText),
+            firstOffset: try exactInt("firstOffset", min: 0, max: maxText - 1),
+            firstLine: try exactInt("firstLine", min: 1, max: maxText),
+            firstColumn: try exactInt("firstColumn", min: 1, max: maxText)
         )
     }
 }

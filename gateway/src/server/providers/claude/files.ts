@@ -9,7 +9,7 @@ const textExtensions = new Set(['.md', '.markdown', '.txt', '.csv', '.tsv', '.js
   '.gradle', '.kts', '.rs', '.go', '.m', '.r', '.ini', '.cfg', '.bat', '.cmake']);
 const imageTypes: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp', '.avif': 'image/avif' };
-const maxText = 1024 * 1024, maxImage = 8 * 1024 * 1024;
+const maxText = 1024 * 1024, maxHtml = 8 * 1024 * 1024, maxImage = 8 * 1024 * 1024;
 export interface ClaudeFile {
   path: string; name: string; kind: 'text' | 'markdown' | 'html' | 'image'; truncated: boolean; text?: string; url?: string;
 }
@@ -49,7 +49,8 @@ export async function readClaudeFile(rootValue: string, requested: unknown, priv
   try {
     const info = opened.info;
     if (mime && info.size > maxImage) return fail(413, 'file_too_large', '图片超过 8 MiB，请在电脑查看。');
-    const data = await opened.read(mime ? maxImage : maxText), name = path.basename(file);
+    const isHtml = extension === '.html' || extension === '.htm';
+    const data = await opened.read(mime ? maxImage : isHtml ? maxHtml : maxText), name = path.basename(file);
     if (mime) {
       if (!matchesImage(data, mime)) return fail(422, 'invalid_image', '文件内容与图片格式不匹配。');
       const size = imageSize(data, mime);

@@ -313,7 +313,7 @@ type Entry = {
 const entries = new Map<string, Entry>();
 const queue: Entry[] = [];
 let running = 0;
-const budget = 8 * 1024 * 1024;
+const budget = 24 * 1024 * 1024;
 
 function remove(entry: Entry) {
   if (entries.get(entry.key) !== entry) return;

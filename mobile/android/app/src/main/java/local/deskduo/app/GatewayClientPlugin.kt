@@ -210,7 +210,7 @@ class GatewayClientPlugin : Plugin() {
         if (html == null || '\u0000' in html) {
             return call.reject("HTML 内容无效。", "INVALID_HTML")
         }
-        if (html.length > MAX_HISTORY_DOCUMENT_TEXT) {
+        if (html.length > MAX_HISTORY_HTML_TEXT) {
             return call.reject("HTML 文件过大，请在电脑查看。", "DOCUMENT_TOO_LARGE")
         }
         val title = (call.getString("title")?.trim()?.takeIf { it.isNotEmpty() } ?: "HTML 预览").take(255)

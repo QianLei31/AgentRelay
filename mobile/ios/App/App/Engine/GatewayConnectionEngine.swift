@@ -6,7 +6,7 @@ import os.log
 
 // MARK: - Constants & Foreground Bridge Protocol
 
-public let AGENTRELAY_IOS_USER_AGENT = "AgentRelay-iOS/0.8.5"
+public let AGENTRELAY_IOS_USER_AGENT = "AgentRelay-iOS/0.8.6"
 public let MAX_PHONE_INBOUND_FRAME = 4 * 1024 * 1024
 public let MAX_CHAT_FRAME_CHARS = 65_536
 public let MAX_CLAUDE_TEXT_CHARS = 98_304
@@ -3862,7 +3862,7 @@ public final class GatewayConnectionEngine {
                 guard contentType.contains("application/json") else {
                     throw HistoryMediaFailure(code: "DOCUMENT_FORMAT", message: "电脑返回的附件不是可预览的文本。", reason: HistoryMediaReason.format.wire)
                 }
-                if data.count > MAX_HISTORY_DOCUMENT_RESPONSE {
+                if data.count > mediaRequest.maxResponseBytes {
                     throw HistoryMediaFailure(code: "DOCUMENT_TOO_LARGE", message: "文件过大，请在电脑查看。", reason: HistoryMediaReason.tooLarge.wire)
                 }
                 let doc = try mediaRequest.parseDocument(data: data)

@@ -27,6 +27,7 @@ import androidx.core.view.WindowInsetsCompat
 import kotlin.math.roundToInt
 
 internal const val HTML_PREVIEW_URL = "https://html-preview.invalid/index.html"
+internal const val MAX_HTML_SOURCE_PREVIEW_CHARS = 256 * 1024
 internal const val HTML_PREVIEW_CSP =
     "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
     "script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; " +
@@ -37,6 +38,13 @@ internal fun isHtmlPreviewMainRequest(url: String?, method: String?): Boolean =
 
 internal fun shouldBlockHtmlPreviewNavigation(url: String?, method: String?): Boolean =
     !(method.equals("GET", ignoreCase = true) && url != null && url.startsWith("$HTML_PREVIEW_URL#"))
+
+internal fun formatHtmlSourcePreview(html: String): String =
+    if (html.length > MAX_HTML_SOURCE_PREVIEW_CHARS) {
+        html.substring(0, MAX_HTML_SOURCE_PREVIEW_CHARS) + "\n\n…（源码较长，仅展示前 256 KB；点右上角「渲染」可查看完整页面）"
+    } else {
+        html
+    }
 
 /**
  * Dedicated, non-Capacitor native WebView dialog for local HTML previews.
@@ -99,7 +107,7 @@ internal class HtmlPreviewDialog(
 
         if (truncated) {
             val banner = TextView(context).apply {
-                text = "文件较大，仅加载前 1 MB 预览，完整内容请在电脑查看。"
+                text = "文件较大，仅加载前 8 MB 预览，完整内容请在电脑查看。"
                 textSize = 13f
                 setTextColor(0xfff3d8a8.toInt())
                 setBackgroundColor(0xff2b2419.toInt())
@@ -162,7 +170,7 @@ internal class HtmlPreviewDialog(
     private fun toggleViewMode() {
         showSource = !showSource
         if (showSource && !sourcePopulated) {
-            sourceText.text = html
+            sourceText.text = formatHtmlSourcePreview(html)
             sourcePopulated = true
         }
         browser.visibility = if (showSource) View.GONE else View.VISIBLE

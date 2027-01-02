@@ -391,3 +391,85 @@ linux('a replacement lab reuses the same path and starts unverified until a fres
     assert.equal(await second.ready(), true);
   } finally { await second.close(); await fs.rm(other, { recursive: true, force: true }); }
 });
+
+linux('merges into pre-existing settings.local.json permissions and restores exact bytes on close', async t => {
+  const root = await fs.mkdtemp('/tmp/agentrelay-merge-');
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const cwd = path.join(root, 'workspace'), base = path.join(root, 'lease');
+  const localDir = path.join(cwd, '.claude');
+  const settings = path.join(localDir, 'settings.local.json');
+  const originalSettings = JSON.stringify({
+    permissions: {
+      allow: ['WebSearch', 'WebFetch(domain:example.com)'],
+    },
+  }, null, 2) + '\n';
+  await fs.mkdir(localDir, { recursive: true });
+  await fs.writeFile(settings, originalSettings, { mode: 0o600 });
+  await fs.mkdir(base, { mode: 0o700 });
+  const control = await installControl(base, {
+    marker: { ...login, cwd },
+    session: { file: path.join(root, login.sessionId + '.jsonl'), project: { cwd } },
+  }, true);
+  try {
+    const merged = JSON.parse(await fs.readFile(settings, 'utf8'));
+    assert.deepEqual(merged.permissions, { allow: ['WebSearch', 'WebFetch(domain:example.com)'] });
+    assert.ok(merged.hooks.PermissionRequest && merged.hooks.Interrupt && merged.hooks.UserPromptSubmit);
+  } finally {
+    await control.close();
+  }
+  assert.equal(await fs.readFile(settings, 'utf8'), originalSettings);
+});
+
+linux('recovers cleanly from stale AgentRelay symlink and leftover hooks after an unclean exit', async t => {
+  const root = await fs.mkdtemp('/tmp/agentrelay-stale-');
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const cwd = path.join(root, 'workspace');
+  const lease1 = path.join(root, 'lease-old'), lease2 = path.join(root, 'lease-new');
+  const localDir = path.join(cwd, '.claude');
+  const settings = path.join(localDir, 'settings.local.json');
+  const originalSettings = JSON.stringify({ permissions: { allow: ['WebSearch'] } }, null, 2) + '\n';
+  await fs.mkdir(localDir, { recursive: true });
+  await fs.writeFile(settings, originalSettings, { mode: 0o600 });
+  await fs.mkdir(lease1, { mode: 0o700 });
+  await fs.mkdir(lease2, { mode: 0o700 });
+  // First control attaches then simulates crash (never calls close(), leaving symlink + hooks behind).
+  await installControl(lease1, {
+    marker: { ...login, cwd },
+    session: { file: path.join(root, login.sessionId + '.jsonl'), project: { cwd } },
+  }, true);
+  const control2 = await installControl(lease2, {
+    marker: { ...login, cwd },
+    session: { file: path.join(root, login.sessionId + '.jsonl'), project: { cwd } },
+  }, true);
+  try {
+    const merged = JSON.parse(await fs.readFile(settings, 'utf8'));
+    assert.deepEqual(merged.permissions, { allow: ['WebSearch'] });
+    assert.equal(merged.hooks.PermissionRequest.length, 1);
+  } finally {
+    await control2.close();
+  }
+  assert.deepEqual(JSON.parse(await fs.readFile(settings, 'utf8')), { permissions: { allow: ['WebSearch'] } });
+});
+
+linux('refuses conflicting user-authored PermissionRequest Bash hook and leaves file untouched', async t => {
+  const root = await fs.mkdtemp('/tmp/agentrelay-conflict-');
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const cwd = path.join(root, 'workspace'), base = path.join(root, 'lease');
+  const localDir = path.join(cwd, '.claude');
+  const settings = path.join(localDir, 'settings.local.json');
+  const custom = JSON.stringify({
+    permissions: { allow: ['WebSearch'] },
+    hooks: { PermissionRequest: [{ matcher: '^Bash$', hooks: [{ type: 'command', command: '/usr/local/bin/my-guard.sh' }] }] },
+  }, null, 2);
+  await fs.mkdir(localDir, { recursive: true });
+  await fs.writeFile(settings, custom, { mode: 0o600 });
+  await fs.mkdir(base, { mode: 0o700 });
+  await assert.rejects(
+    installControl(base, {
+      marker: { ...login, cwd },
+      session: { file: path.join(root, login.sessionId + '.jsonl'), project: { cwd } },
+    }, true),
+    /Conflicting project hooks/,
+  );
+  assert.equal(await fs.readFile(settings, 'utf8'), custom);
+});

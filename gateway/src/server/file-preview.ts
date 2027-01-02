@@ -12,6 +12,7 @@ import { safePreviewResource, previewPolicy } from '../shared/preview-security.j
 import { FileAccessError, openLocalFile, type FileAccessPolicy, type OpenedLocalFile } from './file-access.js';
 
 const MAX_TEXT_BYTES = 1024 * 1024;
+const MAX_HTML_BYTES = 8 * 1024 * 1024;
 const MAX_OFFICE_BYTES = 32 * 1024 * 1024;
 const MAX_ISOLATED_NUL_COUNT = 8;
 const MAX_ISOLATED_CONTROL_COUNT = 8;
@@ -192,7 +193,8 @@ export async function readPreviewFile(source: string | OpenedLocalFile): Promise
     if (extension === '.pdf') return { ...result, kind: 'pdf' };
     if (officeExtensions.has(extension)) return { ...result, kind: 'office',
       previewUrl: `/api/file-preview/document?${new URLSearchParams({ path: filePath })}` };
-    const buffer = await file.read(MAX_TEXT_BYTES);
+    const isHtml = extension === '.html' || extension === '.htm';
+    const buffer = await file.read(isHtml ? MAX_HTML_BYTES : MAX_TEXT_BYTES);
     const truncated = info.size > buffer.length;
     const decoded = decodePreviewBuffer(buffer, extension, truncated);
     if (!decoded.ok) return { ...result, kind: 'binary', reason: decoded.reason };

@@ -340,7 +340,7 @@ public final class GatewayClientPlugin: CAPPlugin, CAPBridgedPlugin, GatewayFore
             call.reject("HTML 内容无效。", "INVALID_HTML")
             return
         }
-        if html.count > MAX_HISTORY_DOCUMENT_TEXT {
+        if html.count > MAX_HISTORY_HTML_TEXT {
             call.reject("HTML 文件过大，请在电脑查看。", "DOCUMENT_TOO_LARGE")
             return
         }

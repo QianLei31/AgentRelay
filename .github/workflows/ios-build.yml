@@ -32,7 +32,7 @@ concurrency:
 env:
   LANG: en_US.UTF-8
   LC_ALL: en_US.UTF-8
-  IPA_NAME: AgentRelay-iOS-0.8.5-unsigned.ipa
+  IPA_NAME: AgentRelay-iOS-0.8.6-unsigned.ipa
 
 jobs:
   build-ios:
@@ -129,9 +129,9 @@ jobs:
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_unsigned_ipa }}
         uses: actions/upload-artifact@v4
         with:
-          name: AgentRelay-iOS-0.8.5-unsigned
+          name: AgentRelay-iOS-0.8.6-unsigned
           path: |
-            mobile/ios/App/build/output/AgentRelay-iOS-0.8.5-unsigned.ipa
-            mobile/ios/App/build/output/AgentRelay-iOS-0.8.5-unsigned.ipa.sha256
+            mobile/ios/App/build/output/AgentRelay-iOS-0.8.6-unsigned.ipa
+            mobile/ios/App/build/output/AgentRelay-iOS-0.8.6-unsigned.ipa.sha256
           if-no-files-found: error
           retention-days: 30
